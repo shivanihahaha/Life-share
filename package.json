@@ -1,0 +1,17 @@
+{
+    "name": "crimson-connect",
+    "version": "1.0.0",
+    "description": "CrimsonConnect / LifeShare — Blood Donation Platform (Monorepo)",
+    "private": true,
+    "scripts": {
+        "dev": "concurrently --names \"client,server\" --prefix-colors \"cyan,magenta\" \"npm --prefix client run dev\" \"npm --prefix server run dev\"",
+        "dev:client": "npm --prefix client run dev",
+        "dev:server": "npm --prefix server run dev",
+        "install:all": "npm install && npm --prefix client install && npm --prefix server install",
+        "build:client": "npm --prefix client run build",
+        "build:server": "npm --prefix server run build"
+    },
+    "devDependencies": {
+        "concurrently": "^9.1.0"
+    }
+}

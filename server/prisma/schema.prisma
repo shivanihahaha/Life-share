@@ -1,0 +1,111 @@
+// This is the Prisma schema file for CrimsonConnect.
+// Learn more: https://pris.ly/d/prisma-schema
+// Run: npx prisma migrate dev --name init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── User ────────────────────────────────────────────────────────────────────
+model User {
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  passwordHash        String
+  name                String?
+  bloodType           String?
+  phone               String?
+  profilePhoto        String?
+  isAvailableToDonate Boolean   @default(true)
+  resetToken          String?   // hashed OTP for forgot-password flow
+  resetTokenExpiry    DateTime? // OTP expires after 15 minutes
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  donations         Donation[]
+  bloodRequests     BloodRequest[]
+  campRegistrations CampRegistration[]
+}
+
+
+// ─── Donation Center ─────────────────────────────────────────────────────────
+model DonationCenter {
+  id           String     @id @default(cuid())
+  name         String
+  address      String
+  phone        String
+  hours        String
+  latitude     Float
+  longitude    Float
+  availability String     @default("High") // High | Medium | Low
+  createdAt    DateTime   @default(now())
+  donations    Donation[]
+}
+
+// ─── Donation Appointment ────────────────────────────────────────────────────
+model Donation {
+  id           String         @id @default(cuid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  centerId     String?
+  center       DonationCenter? @relation(fields: [centerId], references: [id])
+  bloodType    String
+  donationDate DateTime
+  donationTime String
+  notes        String?
+  status       String         @default("scheduled") // scheduled | completed | cancelled
+  createdAt    DateTime       @default(now())
+}
+
+// ─── Blood Request (Seekers) ─────────────────────────────────────────────────
+model BloodRequest {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  patientName String
+  bloodGroup  String
+  unitsNeeded Int
+  hospital    String
+  address     String
+  phone       String
+  urgency     String   @default("medium") // critical | high | medium
+  reason      String?
+  status      String   @default("open")   // open | fulfilled | closed
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ─── Blood Camp ───────────────────────────────────────────────────────────────
+model BloodCamp {
+  id              String             @id @default(cuid())
+  name            String
+  organizer       String
+  date            DateTime
+  time            String
+  location        String
+  address         String
+  latitude        Float?
+  longitude       Float?
+  spotsTotal      Int
+  spotsRegistered Int                @default(0)
+  tags            String[]
+  status          String             @default("upcoming") // upcoming | ongoing | completed | cancelled
+  createdAt       DateTime           @default(now())
+  registrations   CampRegistration[]
+}
+
+// ─── Camp Registration ────────────────────────────────────────────────────────
+model CampRegistration {
+  id        String    @id @default(cuid())
+  campId    String
+  camp      BloodCamp @relation(fields: [campId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@unique([campId, userId]) // prevent duplicate registrations
+}
