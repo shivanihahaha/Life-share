@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { createEmergencyRequest } from '../controllers/emergencyController';
 import { validate } from '../middleware/validate';
 import { emergencySchema } from '../schemas';
+import { optionalAuth } from '../middleware/auth';
 
 const router = Router();
 
@@ -22,6 +23,6 @@ const emergencyLimiter = rateLimit({
 // POST /api/v1/emergency
 // Auth is optional — emergencies can be filed without a login.
 // The strict rate limiter + Zod validation guards against abuse.
-router.post('/', emergencyLimiter, validate(emergencySchema), createEmergencyRequest);
+router.post('/', emergencyLimiter, optionalAuth, validate(emergencySchema), createEmergencyRequest);
 
 export default router;

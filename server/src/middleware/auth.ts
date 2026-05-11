@@ -33,3 +33,22 @@ export const requireAuth = (req: Request, res: Response, next: NextFunction): vo
         res.status(401).json({ error: 'Unauthorized: Invalid or expired token' });
     }
 };
+
+export const optionalAuth = (req: Request, res: Response, next: NextFunction): void => {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return next();
+    }
+
+    const token = authHeader.split(' ')[1];
+
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as JwtPayload;
+        req.user = decoded;
+    } catch (err) {
+        // Silently ignore invalid tokens, they will just be treated as unauthenticated
+    }
+    
+    next();
+};

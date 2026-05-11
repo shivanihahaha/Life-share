@@ -1,7 +1,7 @@
 // Central API fetch helper — automatically prepends the API base URL,
 // attaches the JWT Authorization header, and handles token refresh on 401.
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 export interface ApiError {
     error: string;

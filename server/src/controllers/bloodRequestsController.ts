@@ -131,6 +131,14 @@ export const respondToRequest = async (req: Request, res: Response): Promise<voi
             if (phone) {
                 sendResponderSMS(phone, seekerName, request.bloodGroup).catch(() => { });
             }
+        } else {
+            // Anonymous SOS request fallback
+            const seekerName = request.patientName;
+            
+            if (request.phone) {
+                sendResponderSMS(request.phone, seekerName, request.bloodGroup).catch(() => { });
+            }
+            // We don't have an email for anonymous SOS requests right now, so we only send SMS.
         }
     } catch (err) {
         console.error('[respondToRequest]', err);
