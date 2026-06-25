@@ -23,8 +23,10 @@ app.use(
             if (!origin || (isDev && /^http:\/\/localhost:\d+$/.test(origin))) {
                 return callback(null, true);
             }
-            // In prod, strictly check CLIENT_URL
-            if (origin === CLIENT_URL) return callback(null, true);
+            // In prod, strictly check CLIENT_URL (robust against trailing slashes)
+            const cleanOrigin = origin.replace(/\/$/, '');
+            const cleanClient = CLIENT_URL.replace(/\/$/, '');
+            if (cleanOrigin === cleanClient) return callback(null, true);
             callback(new Error(`CORS: origin ${origin} not allowed`));
         },
         credentials: true,
