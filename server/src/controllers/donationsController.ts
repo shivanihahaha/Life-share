@@ -8,11 +8,6 @@ export const createDonation = async (req: Request, res: Response): Promise<void>
         const userId = req.user!.userId;
         const { bloodType, donationDate, donationTime, centerId, notes } = req.body;
 
-        if (!bloodType || !donationDate || !donationTime) {
-            res.status(400).json({ error: 'bloodType, donationDate, and donationTime are required' });
-            return;
-        }
-
         const donation = await prisma.donation.create({
             data: {
                 userId,

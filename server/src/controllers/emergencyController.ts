@@ -9,11 +9,6 @@ export const createEmergencyRequest = async (req: Request, res: Response): Promi
     try {
         const { patientName, bloodGroup, unitsNeeded, hospital, address, phone, reason } = req.body;
 
-        if (!patientName || !bloodGroup || !hospital || !address || !phone) {
-            res.status(400).json({ error: 'patientName, bloodGroup, hospital, address, and phone are required' });
-            return;
-        }
-
         const request = await prisma.bloodRequest.create({
             data: {
                 userId: req.user?.userId ?? null,

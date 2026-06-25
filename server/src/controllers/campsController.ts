@@ -45,29 +45,29 @@ export const registerForCamp = async (req: Request, res: Response): Promise<void
         const userId = req.user!.userId;
         const campId = req.params.id as string;
 
-        const camp = await prisma.bloodCamp.findUnique({ where: { id: campId } });
-        if (!camp) {
-            res.status(404).json({ error: 'Camp not found' });
-            return;
-        }
-        if (camp.spotsRegistered >= camp.spotsTotal) {
-            res.status(400).json({ error: 'This camp is fully booked' });
-            return;
-        }
+        // Interactive transaction: re-read camp inside the transaction to prevent race conditions
+        const registration = await prisma.$transaction(async (tx) => {
+            const camp = await tx.bloodCamp.findUnique({ where: { id: campId } });
+            if (!camp) {
+                throw Object.assign(new Error('Camp not found'), { statusCode: 404 });
+            }
+            if (camp.spotsRegistered >= camp.spotsTotal) {
+                throw Object.assign(new Error('This camp is fully booked'), { statusCode: 400 });
+            }
 
-        // Atomic transaction: create registration + increment spots count
-        const [registration] = await prisma.$transaction([
-            prisma.campRegistration.create({ data: { campId, userId } }),
-            prisma.bloodCamp.update({
+            const reg = await tx.campRegistration.create({ data: { campId, userId } });
+            await tx.bloodCamp.update({
                 where: { id: campId },
                 data: { spotsRegistered: { increment: 1 } },
-            }),
-        ]);
+            });
+            return { reg, camp };
+        });
 
         // Respond immediately — send email in background
-        res.status(201).json({ registration });
+        res.status(201).json({ registration: registration.reg });
 
         // Fire-and-forget: send camp registration confirmation email
+        const camp = registration.camp;
         prisma.user
             .findUnique({ where: { id: userId }, select: { email: true, name: true } })
             .then((user) => {
@@ -89,6 +89,12 @@ export const registerForCamp = async (req: Request, res: Response): Promise<void
         // Unique constraint = already registered
         if ((err as { code?: string }).code === 'P2002') {
             res.status(409).json({ error: 'You are already registered for this camp' });
+            return;
+        }
+        // Custom status codes from our transaction throws
+        const statusCode = (err as { statusCode?: number }).statusCode;
+        if (statusCode) {
+            res.status(statusCode).json({ error: (err as Error).message });
             return;
         }
         console.error('[registerForCamp]', err);

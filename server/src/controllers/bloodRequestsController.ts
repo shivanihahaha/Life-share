@@ -73,11 +73,6 @@ export const createBloodRequest = async (req: Request, res: Response): Promise<v
         const userId = req.user!.userId;
         const { patientName, bloodGroup, unitsNeeded, hospital, address, phone, urgency, reason } = req.body;
 
-        if (!patientName || !bloodGroup || !unitsNeeded || !hospital || !address || !phone) {
-            res.status(400).json({ error: 'All required fields must be provided' });
-            return;
-        }
-
         const request = await prisma.bloodRequest.create({
             data: {
                 userId,

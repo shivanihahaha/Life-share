@@ -29,3 +29,9 @@ Thumbs.db
 
 # ─── Prisma ──────────────────────────────────────────────────────────────────
 server/prisma/migrations/
+
+# ─── Vite build artifacts ────────────────────────────────────────────────────
+client/vite.config.ts.timestamp-*
+
+# ─── Bun lockfile (using npm) ────────────────────────────────────────────────
+bun.lockb

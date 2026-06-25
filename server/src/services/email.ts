@@ -1,5 +1,16 @@
 import nodemailer from 'nodemailer';
 
+// ─── HTML escape helper ───────────────────────────────────────────────────────
+// Prevents XSS when interpolating user-supplied values into email HTML.
+function escapeHtml(str: string): string {
+    return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 // ─── Transporter ──────────────────────────────────────────────────────────────
 // Uses Gmail SMTP with an App Password (not your regular password).
 // Set EMAIL_FROM and EMAIL_PASS in server/.env to enable.
@@ -75,12 +86,12 @@ export async function sendDonationConfirmation(
     donationTime: string,
 ): Promise<void> {
     const html = wrap(`
-        <p>Hi <strong>${name}</strong>,</p>
+        <p>Hi <strong>${escapeHtml(name)}</strong>,</p>
         <p>Your blood donation appointment has been successfully scheduled. Thank you for your generosity — you could save up to <strong>3 lives</strong>! ❤️</p>
         <div class="card">
-            <p><span class="label">Blood Type</span><br/>${bloodType}</p>
-            <p><span class="label">Date</span><br/>${donationDate}</p>
-            <p><span class="label">Time</span><br/>${donationTime}</p>
+            <p><span class="label">Blood Type</span><br/>${escapeHtml(bloodType)}</p>
+            <p><span class="label">Date</span><br/>${escapeHtml(donationDate)}</p>
+            <p><span class="label">Time</span><br/>${escapeHtml(donationTime)}</p>
         </div>
         <p>Please arrive 10 minutes early and stay hydrated. If you need to reschedule, log in to your account.</p>
         <p>Thank you for being a hero! 🦸</p>
@@ -100,17 +111,17 @@ export async function sendEmergencyAlert(
         <p style="color:#b91c1c;font-weight:700;font-size:18px;">🚨 URGENT BLOOD REQUEST</p>
         <p>An emergency blood request has been filed on CrimsonConnect. Please respond immediately if you can help.</p>
         <div class="card">
-            <p><span class="label">Patient</span><br/>${patientName}</p>
-            <p><span class="label">Blood Group Needed</span><br/><strong style="font-size:18px;color:#b91c1c;">${bloodGroup}</strong></p>
-            <p><span class="label">Hospital</span><br/>${hospital}</p>
-            <p><span class="label">Contact</span><br/>${phone}</p>
+            <p><span class="label">Patient</span><br/>${escapeHtml(patientName)}</p>
+            <p><span class="label">Blood Group Needed</span><br/><strong style="font-size:18px;color:#b91c1c;">${escapeHtml(bloodGroup)}</strong></p>
+            <p><span class="label">Hospital</span><br/>${escapeHtml(hospital)}</p>
+            <p><span class="label">Contact</span><br/>${escapeHtml(phone)}</p>
             <p><span class="label">Time</span><br/>${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST</p>
         </div>
         <p>Please contact the family directly at the number above if you can donate or assist.</p>
-        <a class="btn" href="tel:${phone}">📞 Call Now</a>
+        <a class="btn" href="tel:${escapeHtml(phone)}">📞 Call Now</a>
     `);
     const alertTo = process.env.EMAIL_ALERT_TO || to;
-    await send(alertTo, `🚨 URGENT: ${bloodGroup} blood needed at ${hospital}`, html);
+    await send(alertTo, `🚨 URGENT: ${escapeHtml(bloodGroup)} blood needed at ${escapeHtml(hospital)}`, html);
 }
 
 // ─── 3. Camp Registration Confirmation ───────────────────────────────────────
@@ -122,17 +133,17 @@ export async function sendCampRegistrationConfirmation(
     campLocation: string,
 ): Promise<void> {
     const html = wrap(`
-        <p>Hi <strong>${name}</strong>,</p>
+        <p>Hi <strong>${escapeHtml(name)}</strong>,</p>
         <p>You're registered for the upcoming blood donation camp! 🎉 We'll be expecting you.</p>
         <div class="card">
-            <p><span class="label">Camp</span><br/>${campName}</p>
-            <p><span class="label">Date</span><br/>${campDate}</p>
-            <p><span class="label">Location</span><br/>${campLocation}</p>
+            <p><span class="label">Camp</span><br/>${escapeHtml(campName)}</p>
+            <p><span class="label">Date</span><br/>${escapeHtml(campDate)}</p>
+            <p><span class="label">Location</span><br/>${escapeHtml(campLocation)}</p>
         </div>
         <p>Please don't eat a heavy meal in the 3 hours before donating. Drink plenty of water!</p>
         <p>See you there — thank you for signing up! 💪</p>
     `);
-    await send(to, `🩸 Camp Registration Confirmed: ${campName}`, html);
+    await send(to, `🩸 Camp Registration Confirmed: ${escapeHtml(campName)}`, html);
 }
 
 // ─── 4. Donor Responded Notification (to seeker) ────────────────────────────
@@ -143,11 +154,11 @@ export async function sendResponderNotification(
     hospital: string,
 ): Promise<void> {
     const html = wrap(`
-        <p>Hi <strong>${seekerName}</strong>,</p>
+        <p>Hi <strong>${escapeHtml(seekerName)}</strong>,</p>
         <p>Great news! Someone has responded to your blood request and is willing to help. ❤️</p>
         <div class="card">
-            <p><span class="label">Blood Group</span><br/>${bloodGroup}</p>
-            <p><span class="label">Hospital</span><br/>${hospital}</p>
+            <p><span class="label">Blood Group</span><br/>${escapeHtml(bloodGroup)}</p>
+            <p><span class="label">Hospital</span><br/>${escapeHtml(hospital)}</p>
             <p><span class="label">Status</span><br/>A donor has marked your request as responded</p>
         </div>
         <p>Please check your CrimsonConnect account for further details. The blood bank will coordinate with you.</p>
@@ -163,11 +174,11 @@ export async function sendPasswordResetOTP(
     otp: string,
 ): Promise<void> {
     const html = wrap(`
-        <p>Hi <strong>${name}</strong>,</p>
+        <p>Hi <strong>${escapeHtml(name)}</strong>,</p>
         <p>We received a request to reset the password for your CrimsonConnect account.</p>
         <div class="card" style="text-align:center;">
             <p><span class="label">Your Reset Code</span></p>
-            <p style="font-size:2rem;font-weight:bold;letter-spacing:0.5rem;color:#c0392b;">${otp}</p>
+            <p style="font-size:2rem;font-weight:bold;letter-spacing:0.5rem;color:#c0392b;">${escapeHtml(otp)}</p>
             <p style="color:#666;font-size:0.85rem;">This code expires in <strong>15 minutes</strong></p>
         </div>
         <p>Enter this code on the password reset page to set a new password.</p>

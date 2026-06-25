@@ -7,8 +7,8 @@ export const getCenters = async (req: Request, res: Response): Promise<void> => 
         const search = req.query.search as string | undefined;
 
         // Parse pagination params
-        const page = parseInt(req.query.page as string) || 1;
-        const limit = parseInt(req.query.limit as string) || 20; // Default 20 per page
+        const page = Math.max(1, parseInt(req.query.page as string) || 1);
+        const limit = Math.min(50, Math.max(1, parseInt(req.query.limit as string) || 20));
         const skip = (page - 1) * limit;
 
         const where = search
